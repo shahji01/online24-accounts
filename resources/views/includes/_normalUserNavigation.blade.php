@@ -9,7 +9,7 @@
         <!--[if IE]>
             <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
             <![endif]-->
-        <title>Bidec Accounts</title>
+        <title>Online24 Accounts</title>
         <!-- BOOTSTRAP CORE STYLE  -->
         <link href="{{ URL::asset('assets/css/bootstrap.css') }}" rel="stylesheet" />
         <!-- FONT AWESOME STYLE  -->

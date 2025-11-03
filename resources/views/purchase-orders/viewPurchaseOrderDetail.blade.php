@@ -20,6 +20,9 @@
 
 <div class="well">
     <div class="row" id="PrintPurchaseOrderDetail">
+          <div class="col-lg-12 text-center mb-3">
+       {!! CommonHelper::displayCompanyInfo() !!}
+        </div>
         <style>
             .floatLeft{
                 width: 45%;
@@ -30,10 +33,13 @@
                 float: right;
             }
         </style>
+
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
             <div class="floatLeft">
                 <div class="table-responsive">
+
                     <table class="table table-bordered table-striped">
+                        
                         <tbody>
                             <tr>
                                 <th>PO No.</th>
@@ -66,7 +72,9 @@
                             </tr>
                             <tr>
                                 <th>Payment Type</th>
-                                <td>{{ $purchaseOrder->paymentType }}</td>
+ <td>{{ $purchaseOrder->payment_type_name ?? 'N/A' }}</td>
+
+
                             </tr>
                             <tr>
                                 <th>Payment Rate</th>
@@ -130,3 +138,5 @@
         </div>
     </div>
 </div>
+
+

@@ -2,16 +2,15 @@
     $m = 1;
     use App\Helpers\CommonHelper;
     $menuType = array(
-        '1' => 'User',
-        '2' => 'Finance',
-        '3' => 'Purchase',
-        '4' => 'Store',
-        '5' => 'Sale',
-        '6' => 'HR',
+        '1' => 'Dashboard',
+        '2' => 'Purchase',
+        '3' => 'Store',
+        '4' => 'Productions',
+        '5' => 'Finance',
+        '6' => 'Sale',
         '7' => 'Reports',
-        '8' => 'Dashboard',
-        '9' => 'General Setting',
-        '10' => 'General Option'
+        '8' => 'Master Tables',
+        '9' => 'Users'
     );
     // Read the JSON file
     $jsonString = DB::table('sub_menus')->get()->toJson();
@@ -79,7 +78,7 @@
                                 <div class="main-heading">
 
                                     <h5>{{ 'A' }}</h5>
-                                    <p><?php echo 'Bidec Accounts'?></p>
+                                    <p><?php echo 'Online24 Accounts'?></p>
 
                                     <ul class="list-unstyled" id="nav">
                                         <li><a href="#" rel="<?php echo url('/'); ?>/assets/css/color-one.css"><div class="color-one"></div></a></li>

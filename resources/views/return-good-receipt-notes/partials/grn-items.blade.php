@@ -5,6 +5,7 @@
             <th>Include</th>
             <th>Product</th>
             <th>Received Qty</th>
+            <th>Batch No</th>
             <th>Return Qty</th>
             <th>Remarks</th>
         </tr>
@@ -28,6 +29,9 @@
                 </td>
                 <td>
                     {{ $item->receive_qty ?? 0 }}
+                </td>
+                <td>
+                    {{ $item->batch_no ?? 0 }}
                 </td>
                 <td>
                     <input type="number"

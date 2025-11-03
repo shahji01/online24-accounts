@@ -95,7 +95,6 @@
                 },
                 success: function(response) {
                     alert('Purchase order processed successfully!');
-                    console.log(response);
                 },
                 error: function() {
                     alert('Failed to process the purchase order. Please try again.');

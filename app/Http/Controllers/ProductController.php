@@ -137,24 +137,27 @@ class ProductController extends Controller
     }
 
 
-
-    public function store(Request $request)
-    {
-        $request->validate([
+public function store(Request $request)
+{
+    try{$request->validate([
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
-            'order_number' => 'nullable|integer',
             'product' => 'nullable|image|max:2048',
             'icon' => 'nullable|image|max:2048',
             'cover_image' => 'nullable|image|max:2048',
             'variant_size_id.*' => 'nullable|exists:sizes,id',
-            'variant_amount.*' => 'nullable|numeric',
+            'variant_amount.*' => 'nullable|numeric|min:1',
             'variant_image.*' => 'nullable|image|max:2048',
-            'variant_barcode.*' => 'nullable|string|max:255',
+            'variant_barcode.*' => 'required|string|max:255',
+            'product_type'=> 'required',
         ]);
-
-        try {
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return redirect()->back()
+            ->withErrors($e->errors())
+            ->withInput();
+    }
+        try { 
             $getCategoryDetail = Category::select('categories.*', 'chart_of_accounts.code')
                 ->join('chart_of_accounts', 'categories.acc_id', '=', 'chart_of_accounts.id')
                 ->where('categories.id', $request->category_id)
@@ -182,44 +185,53 @@ class ProductController extends Controller
             $chartOfAccountId = DB::table('chart_of_accounts')->insertGetId($accountData);
             generate_json('chart_of_accounts');
 
-            // Manually creating a product
             $product = new Product();
             $product->name = $request->name;
             $product->acc_id = $chartOfAccountId;
             $product->category_id = $request->category_id;
             $product->brand_id = $request->brand_id;
-            if ($request->filled('order_number')) {
-                $product->order_number = $request->order_number;
-            } else {
-                $lastOrder = Product::where('acc_id', $accId)->max('order_number');
-                $product->order_number = $lastOrder ? $lastOrder + 1 : 1;
-            }
-            // Ensure the storage directory exists
+            $product->description  =$request->description;
+            $product->product_type  =$request->product_type;
             $productImagePath = 'product_images';
             Storage::disk('public')->makeDirectory($productImagePath);
 
             $product->product_image = 'storage/app/public/' .$this->handleFileUpload($request, 'product', $productImagePath) ?: '';
             $product->icon_image = 'storage/app/public/' .$this->handleFileUpload($request, 'icon', $productImagePath) ?: '';
             $product->cover_image = 'storage/app/public/' .$this->handleFileUpload($request, 'cover_image', $productImagePath) ?: '';
-
-
             $product->save();
 
-            // Handling variants manually
-            foreach ($request->variant_size_id as $index => $sizeId) {
-                if ($sizeId) {
-                    $variant = new ProductVariant();
-                    $variant->product_id = $product->id;
-                    $variant->size_id = $sizeId;
-                    $variant->amount = $request->variant_amount[$index];
-                    $variant->variant_barcode = $request->variant_barcode[$index];
-
-                    if ($request->hasFile("variant_image.$index")) {
-                        $variant->variant_image = 'storage/app/public/' . $this->handleFileUpload($request, "variant_image.$index", $productImagePath);
+           $product->has_variant = (int)$request->has_variant;
+      
+        if ((int)$product->has_variant === 1) {
+                foreach ($request->variant_size_id as $index => $sizeId) {
+                    if (!empty($sizeId)) {
+                        $variant = new ProductVariant();
+                        $variant->product_id = $product->id;
+                        $variant->size_id = $sizeId;
+                        $variant->amount = $request->variant_amount[$index] ?? 0;
+                        $variant->variant_barcode = $request->variant_barcode[$index] ?? null;
+                        if ($request->hasFile("variant_image.$index")) {
+                            $variant->variant_image = 'storage/app/public/' .
+                                $this->handleFileUpload($request, "variant_image.$index", $productImagePath);
+                        }
+                        $variant->save();
                     }
-
-                    $variant->save();
                 }
+            
+            }
+            else {
+                $variant = new ProductVariant();
+                $variant->product_id = $product->id;
+                $variant->size_id = $request->size_id ?? null;
+                $variant->amount = $request->sell_price ?? 0;
+                $variant->variant_barcode = $request->barcode ?? null;
+
+                if ($request->hasFile('product')) {
+                    $variant->variant_image = 'storage/app/public/' .
+                        $this->handleFileUpload($request, 'product', $productImagePath);
+                }
+
+                $variant->save();
             }
             generate_json('products');
             generate_json('product_variants');
@@ -442,10 +454,9 @@ class ProductController extends Controller
                         if ($request->hasFile("variant_image.$index")) {
                             $imagePath = $this->handleFileUpload($request, "variant_image.$index", 'product_images');
                             if ($imagePath) {
-                                $variantData['variant_image'] = 'storage/' . $imagePath;
+                                $variantData['variant_image'] = 'storage/app/public/' . $imagePath;
                             }
                         }
-
                         // Update or insert variant
                         $existingVariant = $existingVariants[$sizeId] ?? null;
                         if ($existingVariant) {

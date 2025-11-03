@@ -3,7 +3,7 @@
         '0' => 'Dashboard',
         '1' => 'Welcome',
         '2' => 'To',
-        '3' => 'Bidec Accounts',
+        '3' => 'Online24 Accounts',
         '4' => 'Please Login your account and start the adventure',
         '5' => 'Remember Me',
         '6' => 'Forgot Password',

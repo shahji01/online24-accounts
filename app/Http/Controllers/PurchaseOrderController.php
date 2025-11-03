@@ -93,13 +93,11 @@ class PurchaseOrderController extends Controller
     public function store(Request $request)
     {
        
-       
-        try {
             $validatedData = $request->validate([
                 'po_date' => 'required|date',
-                // 'delivery_place' => 'required|string|max:255',
+                'delivery_place' => 'nullable|string|max:255',
                 'quotation_no' => 'nullable|string|max:255',
-                // 'delivery_place' => 'required|string|max:255',
+                'quotation_no' => 'nullable|string|max:255',
                 'quotation_no' => 'nullable|string|max:255',
                 'quotation_date' => 'required|date',
                 'main_description' => 'nullable|string|max:255',
@@ -109,32 +107,79 @@ class PurchaseOrderController extends Controller
                 'po_note' => 'nullable|string',
                 'poDataArray' => 'required|array',
                 'poDataArray.*' => 'required|integer',
-                'productId_*' => 'required|integer',
-                'qty_*' => 'required|numeric',
-                'unitPrice_*' => 'required|numeric',
-                'subTotal_*' => 'required|numeric',
-            ]);
+                
+            ],
+        [
+            'po_date.required' => 'Purchase order date is required.',
+            'po_date.date' => 'Purchase order date must be a valid date.',
+
+            'delivery_place.string' => 'Delivery place must be a valid string.',
+            'delivery_place.max' => 'Delivery place cannot exceed 255 characters.',
+
+            'quotation_no.required' => 'Quotation number is required.',
+            'quotation_no.string' => 'Quotation number must be a string.',
+            'quotation_no.max' => 'Quotation number cannot exceed 255 characters.',
+
+            'quotation_date.required' => 'Quotation date is required.',
+            'quotation_date.date' => 'Quotation date must be a valid date.',
+
+            'paymentType.required' => 'Payment type is required.',
+            'paymentType.integer' => 'Payment type must be an integer.',
+
+            'payment_type_rate.required' => 'Payment type rate is required.',
+            'payment_type_rate.numeric' => 'Payment type rate must be numeric.',
+
+            'supplier_id.required' => 'Supplier is required.',
+            'supplier_id.integer' => 'Supplier ID must be an integer.',
+
+            'poDataArray.required' => 'At least one product entry is required.',
+            'poDataArray.array' => 'PO data must be an array.',
+            'poDataArray.*.integer' => 'Each product entry must be an integer.',
+
+            'productId_*.required' => 'Product ID is required.',
+            'productId_*.integer' => 'Product ID must be an integer.',
+
+            'qty_*.required' => 'Quantity is required.',
+            'qty_*.numeric' => 'Quantity must be a numeric value.',
+
+            'unitPrice_*.required' => 'Unit price is required.',
+            'unitPrice_*.numeric' => 'Unit price must be a numeric value.',
+
+            'subTotal_*.required' => 'Subtotal is required.',
+            'subTotal_*.numeric' => 'Subtotal must be numeric.',
+        ]
+        );
+         foreach ($request->poDataArray as $index) {
+    $rowNumber = $index; // clearer name
+
+    $request->validate([
+        "productId_{$rowNumber}" => 'required|integer',
+        "qty_{$rowNumber}" => 'required|numeric|min:1',
+        "unitPrice_{$rowNumber}" => 'required|numeric|min:0',
+        "subTotal_{$rowNumber}" => 'required|numeric|min:0',
+    ], [
+        "productId_{$rowNumber}.required" => "Product (Row {$rowNumber}) is required.",
+        "qty_{$rowNumber}.required" => "Quantity (Row {$rowNumber}) is required.",
+        "qty_{$rowNumber}.min" => "Quantity (Row {$rowNumber}) must be at least 1.",
+        "unitPrice_{$rowNumber}.required" => " Unit Price (Row {$rowNumber}) is required.",
+        "unitPrice_{$rowNumber}.min" => "Unit Price (Row {$rowNumber}) must be at least 0.",
+        "subTotal_{$rowNumber}.required" => "Subtotal (Row {$rowNumber}) is required.",
+        "subTotal_{$rowNumber}.min" => "Subtotal (Row {$rowNumber}) must be at least 0.",
+    ]);
+
+    }
 
             // Proceed with your logic if validation passes.
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'message' => 'Validation failed',
-                'errors' => $e->errors(),
-            ], 422);
-        }
-
+        
         // Begin transaction
         DB::beginTransaction();
 
         try {
-            //  dd($request);
-            //  dd($request);
-            // Insert data into PurchaseOrder
+        
             $purchaseOrder = new PurchaseOrder();
             $purchaseOrder->po_no = PurchaseOrder::VoucherNo();
             $purchaseOrder->po_date = $request->po_date;
-            // $purchaseOrder->delivery_place = $request->delivery_place;
-            // $purchaseOrder->delivery_place = $request->delivery_place;
+     
             $purchaseOrder->invoice_quotation_no = $request->quotation_no;
             $purchaseOrder->quotation_date = $request->quotation_date;
             $purchaseOrder->main_description = $request->main_description;
@@ -246,30 +291,32 @@ class PurchaseOrderController extends Controller
     }
     public function update(Request $request, $id)
     {
-        try {
-            $validatedData = $request->validate([
-                'po_date' => 'required|date',
-                // 'delivery_place' => 'required|string|max:255',
-                // 'delivery_place' => 'required|string|max:255',
-                'quotation_no' => 'nullable|string|max:255',
-                'quotation_date' => 'required|date',
-                'main_description' => 'nullable|string',
-                'paymentType' => 'required|integer',
-                'payment_type_rate' => 'required|numeric|min:0',
-                'supplier_id' => 'required|integer|exists:suppliers,id',
-                'po_note' => 'nullable|string',
-                'poDataArray' => 'required|array',
-                'poDataArray.*.product_id' => 'required|integer|exists:product_variants,id',
-                'poDataArray.*.qty' => 'required|numeric|min:1',
-                'poDataArray.*.unit_price' => 'required|numeric|min:0',
-                'poDataArray.*.sub_total' => 'required|numeric|min:0',
-            ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'message' => 'Validation failed',
-                'errors' => $e->errors(),
-            ], 422);
-        }
+       $validatedData = $request->validate([
+    'po_date' => 'required|date',
+    'quotation_no' => 'nullable|string|max:255',
+    'quotation_date' => 'required|date',
+    'main_description' => 'nullable|string',
+    'paymentType' => 'required|integer',
+    'payment_type_rate' => 'required|numeric|min:0',
+    'supplier_id' => 'required|integer|exists:suppliers,id',
+    'po_note' => 'nullable|string',
+       'poDataArray' => 'required|array|min:1',
+    'poDataArray.*.product_id' => 'required',
+    'poDataArray.*.qty' => 'required|numeric|min:1',
+    'poDataArray.*.unit_price' => 'required|numeric|min:0',
+    'poDataArray.*.sub_total' => 'required|numeric|min:0',
+       ], [
+    // 💬 Custom nice messages:
+    'poDataArray.required' => 'At least one product is required.',
+    'poDataArray.*.product_id.required' => 'Product is required.',
+    'poDataArray.*.qty.required' => 'Quantity is required.',
+    'poDataArray.*.qty.numeric' => 'Quantity must be a number.',
+    'poDataArray.*.unit_price.required' => 'Unit Price is required.',
+    'poDataArray.*.unit_price.numeric' => 'Unit Price must be a valid number.',
+    'poDataArray.*.sub_total.required' => 'Subtotal is required.',
+]);
+
+
 
         // Begin transaction
 
@@ -354,9 +401,11 @@ class PurchaseOrderController extends Controller
         // Fetch the purchase order details with the supplier name
         $purchaseOrder = DB::table('purchase_orders')
             ->join('suppliers', 'purchase_orders.supplier_id', '=', 'suppliers.id')
+         ->leftJoin('payment_types', 'purchase_orders.paymentType', '=', 'payment_types.id')
             ->select(
                 'purchase_orders.*',
-                'suppliers.name as supplier'
+                'suppliers.name as supplier',
+                      'payment_types.name as payment_type_name',
             )
             ->where('purchase_orders.id', $purchaseOrderId)
             ->first();
@@ -374,11 +423,15 @@ class PurchaseOrderController extends Controller
             ->where('purchase_order_id', $purchaseOrderId)
             ->get();
 
+            $company = DB::table('companies')
+        ->select('name', 'address', 'contact_no', 'school_logo')
+        ->where('status', 1) // assuming 1 = Active
+        ->first();
         // Fetch related purchase order details for display
         $purchaseOrderDetails = $purchaseOrder->purchaseOrderData;
 
         // Return the view with the purchase order details
-        return view($this->page . 'viewPurchaseOrderDetail', compact('purchaseOrder', 'purchaseOrderDetails'));
+        return view($this->page . 'viewPurchaseOrderDetail', compact('company','purchaseOrder', 'purchaseOrderDetails'));
     }
 
 

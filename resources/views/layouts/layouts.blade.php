@@ -1,12 +1,14 @@
 @php
     use App\Helpers\CommonHelper;
     $loginCnic = Session::get('login_cnic');
+    
 @endphp
+
 <!DOCTYPE html>
 <html>
 
 <head>
-    <title>Bidec Accounts</title>
+    <title>Online24 Accounts</title>
     <!-- BOOTSTRAP CORE STYLE  -->
     <link href="{{ URL::asset('assets/css/bootstrap.css') }}" rel="stylesheet" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -225,6 +227,11 @@
     @endif
 
     <div class="container-fluid">
+        <div id="preloader">
+            <div class="preloader-content">
+                <h3 class="bidec-logo" data-text="Online24">Online24</h3>
+            </div>
+        </div>
         @yield('content')
     </div>
     @if (empty($loginCnic))
@@ -251,7 +258,7 @@
             }
         </script>
         <?php
-        $accType = Auth::user()->acc_type;
+            $accType = Auth::user()->acc_type;
         ?>
         @if (Route::current()->getName() == 'companies.create')
             :
@@ -274,13 +281,13 @@
 
                 <div class="modal-body">
                     <div class="mdel-bx">
-                        <div class="model-logo"><img style="width:15%;" src="{{ CommonHelper::displaySchoolLogo() }}">
+                        <div class="model-logo">
                             <h4 class="modal-title">Select The Company</h4>
                         </div>
                         <div class="row">
                             <div class="row">
                                 <div class="col-lg-8 col-md-8 col-sm-8 col-xs-12">
-                                    <?php 
+                                    <?php /*?><?php 
                                                                 if ($accType == 'client') {
                                                             ?>
                                     <a class="btn btn-xs btn-primary" href="{{ url('companies/create') }}">Add New
@@ -302,7 +309,7 @@
                                     &nbsp;
                                     <?php    
                                                                 }
-                                                            ?>
+                                                            ?><?php */?>
                                 </div>
                             </div>
                             <div class="row">
@@ -325,7 +332,7 @@
             <div class="modal-content ">
                 <div class="loadm-bx ">
                     <div class="model-logo">
-                        <img class="logo_mm" src="{{ CommonHelper::displaySchoolLogo() }}">
+                        <!-- <img class="logo_mm" src="{{ CommonHelper::displaySchoolLogo() }}"> -->
                         <h4><span class="modalTitle"></span></h4>
                         <button type="button" class="btn btn-sm btn-danger" data-dismiss="modal"><i
                                 class="fal fa-times"></i></button>
@@ -498,34 +505,6 @@
                 }
             });
         }
-
-        // $('body').on('click', '#inactive-record', function() {
-        //     var userURL = $(this).data('url');
-        //     //alert(userURL);
-        //     //return 'Testing';
-
-        //     var trObj = $(this);
-        //     if (confirm("Are you sure you want to remove this?") == true) {
-        //         $.ajax({
-        //             url: userURL,
-        //             type: 'POST',
-        //             dataType: 'json',
-        //             data: {
-        //                 "_token": "{{ csrf_token() }}",
-        //             },
-        //             success: function(data) {
-        //                 if (typeof(data.success) == 'undefined') {
-        //                     alert(data.catchError);
-        //                     return;
-        //                 }
-        //                 alert(data.success);
-        //                 $("#filter-button").click();
-        //                 get_ajax_data();
-        //             }
-        //         });
-        //     }
-        // });
-  // 🟢 ACTIVATE RECORD
 // 🟢 ACTIVATE RECORD
 $('body').on('click', '#active-record', function () {
     var userURL = $(this).data('url');
@@ -614,31 +593,6 @@ $('body').on('click', '#inactive-record', function () {
         }
     });
 });
-
-
-        // $('body').on('click', '#active-record', function() {
-        //     var userURL = $(this).data('url');
-        //     var trObj = $(this);
-        //     if (confirm("Are you sure you want to remove this?") == true) {
-        //         $.ajax({
-        //             url: userURL,
-        //             type: 'POST',
-        //             dataType: 'json',
-        //             data: {
-        //                 "_token": "{{ csrf_token() }}",
-        //             },
-        //             success: function(data) {
-        //                 if (typeof(data.success) == 'undefined') {
-        //                     alert(data.catchError);
-        //                     return;
-        //                 }
-        //                 alert(data.success);
-        //                 $("#filter-button").click();
-        //                 get_ajax_data();
-        //             }
-        //         });
-        //     }
-        // });
 
 
         $('body').on('click', '#unsuspended-record', function() {
@@ -888,6 +842,12 @@ $('body').on('click', '#inactive-record', function () {
             confirmButtonText: "OK"
         });
     @endif
+
+    window.addEventListener("load", function () {
+        const preloader = document.getElementById("preloader");
+        preloader.classList.add("fade-out");
+        setTimeout(() => (preloader.style.display = "none"), 600);
+    });
 </script>
 
 </html>

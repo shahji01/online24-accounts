@@ -70,7 +70,7 @@
 	<div class="container">
     	<div class="row text-center">
         	<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-            	<p>&copy; <?php echo date('Y')?> Bidec Accounts | All rights reserved.</p>
+            	<p>&copy; <?php echo date('Y')?> Online24 Accounts | All rights reserved.</p>
             </div>
         </div>
     </div>

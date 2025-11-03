@@ -72,6 +72,26 @@ class PurchasePaymentController extends Controller
                 'grn.grn_date'
             ]);
 
+        $pendingGrns = DB::table('grn_datas as grnd')
+            ->join('purchase_orders as po','grnd.po_id','=','po.id')
+            ->join('suppliers as s', 'po.supplier_id', '=', 's.id')
+            ->join('good_receipt_notes as grn', 'grnd.good_receipt_note_id', '=', 'grn.id')
+            ->where('grn.payment_status', 1)
+            ->where('grn.grn_status', 2)
+            ->where('grn.status', 1)
+            ->where('grn.company_id', $companyId)
+            ->where('grn.company_location_id', $companyLocationId)
+            ->distinct()
+            ->get([
+                'po.id',
+                'po.po_no',
+                'po.po_date',
+                's.name as supplier_name',
+                'grn.id as grn_id',
+                'grn.grn_no',
+                'grn.grn_date'
+            ]);
+
         // Purchase Invoices
         $purchaseInvoices = DB::table('purchase_sale_invoices as pi')
             ->join('suppliers as s', 'pi.supplier_id', '=', 's.id')
@@ -84,7 +104,7 @@ class PurchasePaymentController extends Controller
             ->select('pi.id', 'pi.invoice_no', 'pi.invoice_date', 's.name as supplier_name','pi.amount','pi.remaining_amount')
             ->get();
 
-        return view($this->page.'create', compact('pendingPOs', 'purchaseInvoices'));
+        return view($this->page.'create', compact('pendingPOs', 'purchaseInvoices','pendingGrns'));
     }
 
     public function loadPurchasePaymentVoucherDetailByPONo(Request $request){
@@ -122,11 +142,60 @@ class PurchasePaymentController extends Controller
         $supplierDetail = DB::table('suppliers as s')
             ->join('purchase_orders as po','po.supplier_id','=','s.id')
             ->where('po.id',$poId)
-            ->select('s.name','s.acc_id')
+            ->select('s.name','s.acc_id','po.id')
             ->first();
     
         // Return the view with the dynamic data
         return view($this->page . 'loadPurchasePaymentVoucherDetailByPONo', [
+            'itemSummaryList' => $itemSummaryList,
+            'paymentSummaryList' => $paymentSummaryList,
+            'supplierDetail' => $supplierDetail
+        ]);
+    }
+
+    public function loadPurchasePaymentVoucherDetailByGRNNo(Request $request){
+        // Get the PO ID, company ID, and company location ID from the request and session
+        $grnId = $request->input('grnId');
+        $companyId = Session::get('company_id');
+        $companyLocationId = Session::get('company_location_id');
+        $getGRNDataDetailForPOId = DB::table('grn_datas')->where('good_receipt_note_id',$grnId)->first();
+        $poId = $getGRNDataDetailForPOId->po_id;
+        
+        // Fetch the item summary list dynamically using the PO ID, company ID, and location ID
+        $itemSummaryList = DB::select(
+            'SELECT c.name as category_name, p.name as product_name, s.name as size_name, grnd.receive_qty as qty, pod.unit_price, (grnd.receive_qty * pod.unit_price) AS sub_total
+            FROM grn_datas as grnd
+            INNER JOIN purchase_order_datas as pod on grnd.po_data_id = pod.id
+            INNER JOIN product_variants as pv ON pod.product_variant_id = pv.id
+            INNER JOIN products as p ON pv.product_id = p.id
+            INNER JOIN categories as c ON p.category_id = c.id
+            INNER JOIN sizes as s ON pv.size_id = s.id
+            WHERE grnd.good_receipt_note_id = :grnId
+            AND pod.company_id = :companyId
+            AND pod.company_location_id = :companyLocationId',
+            ['grnId' => $grnId, 'companyId' => $companyId, 'companyLocationId' => $companyLocationId]
+        );
+    
+        // Fetch the payment summary list dynamically
+        $paymentSummaryList = DB::select(
+            'SELECT p.pv_no, p.pv_date, coa.name as account_head, pd.amount
+            FROM payments as p
+            INNER JOIN payment_data as pd ON p.id = pd.payment_id
+            INNER JOIN chart_of_accounts as coa ON pd.acc_id = coa.id
+            WHERE pd.debit_credit = 2
+            AND p.grn_id = :grnId
+            AND p.company_id = :companyId
+            AND p.company_location_id = :companyLocationId',
+            ['grnId' => $grnId, 'companyId' => $companyId, 'companyLocationId' => $companyLocationId]
+        );
+        $supplierDetail = DB::table('suppliers as s')
+            ->join('purchase_orders as po','po.supplier_id','=','s.id')
+            ->where('po.id',$poId)
+            ->select('s.name','s.acc_id','po.id')
+            ->first();
+    
+        // Return the view with the dynamic data
+        return view($this->page . 'loadPurchasePaymentVoucherDetailByGRNNo', [
             'itemSummaryList' => $itemSummaryList,
             'paymentSummaryList' => $paymentSummaryList,
             'supplierDetail' => $supplierDetail
@@ -188,7 +257,7 @@ class PurchasePaymentController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'entry_option'       => 'required|in:1,2',
+            'entry_option'       => 'required|in:1,2,3',
             'voucher_type'       => 'required|in:1,2',
             'pv_date'            => 'required|date',
             'slip_no'            => 'nullable|string',
@@ -206,6 +275,9 @@ class PurchasePaymentController extends Controller
         });
         $validator->sometimes('invoice_ids', 'required', function ($input) {
             return $input->entry_option == 2;
+        });
+        $validator->sometimes('grn_id', 'required', function ($input) {
+            return $input->entry_option == 3;
         });
         $validator->sometimes('cheque_no', 'required|string', function ($input) {
             return $input->voucher_type == 2;
@@ -240,13 +312,14 @@ class PurchasePaymentController extends Controller
                 'pv_date' => $request->input('pv_date'),
                 'date' => $currentDate->toDateString(),
                 'time' => $currentDate->toTimeString(),
-                'po_id' => $request->input('po_id') ?? 0,
-                'pi_voucher_type' => $piVoucherType,
+                'po_id' => $request->input('po_id') ?? $request->input('po_id_two') ?? 0,
+                'grn_id' => $request->input('grn_id') ?? 0,
+                'pi_voucher_type' => $piVoucherType ?? 0,
                 'pi_id' => $invoiceId,
                 'pv_no' => $pvNo,
                 'slip_no' => $request->input('slip_no') ?? '-',
                 'voucher_type' => $request->input('voucher_type'),
-                'entry_option' => $entryOption == 1 ? 2 : ($entryOption == 2 ? 3 : null),
+                'entry_option' => $entryOption,
                 'paid_to' => $request->input('paid_to') ?? '-',
                 'cheque_no' => $request->input('cheque_no'),
                 'cheque_date' => $request->input('cheque_date'),
@@ -359,17 +432,43 @@ class PurchasePaymentController extends Controller
             }else{
                 // Check and update purchase order status if amounts match
                 if ($request->input('amount') == $request->input('remaining_amount')) {
-                    DB::table('purchase_orders')
-                        ->where('id', $request->input('po_id'))
-                        ->where('company_id', $companyId)
-                        ->where('company_location_id', $companyLocationId)
-                        ->update(['payment_status' => 2]);
+                    if($entryOption == 1){
+                        DB::table('purchase_orders')
+                            ->where('id', $request->input('po_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
 
-                    DB::table('purchase_order_datas')
-                        ->where('purchase_order_id', $request->input('po_id'))
-                        ->where('company_id', $companyId)
-                        ->where('company_location_id', $companyLocationId)
-                        ->update(['payment_status' => 2]);
+                        DB::table('purchase_order_datas')
+                            ->where('purchase_order_id', $request->input('po_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
+                        
+                        DB::table('good_receipt_notes')
+                            ->where('id', $request->input('grn_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
+
+                        DB::table('grn_datas')
+                            ->where('po_id', $request->input('po_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
+                    }else{
+                        DB::table('good_receipt_notes')
+                            ->where('id', $request->input('grn_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
+
+                        DB::table('grn_datas')
+                            ->where('good_receipt_note_id', $request->input('grn_id'))
+                            ->where('company_id', $companyId)
+                            ->where('company_location_id', $companyLocationId)
+                            ->update(['payment_status' => 2]);
+                    }
                 }
             }
             

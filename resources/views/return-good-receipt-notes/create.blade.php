@@ -5,7 +5,7 @@
         <div class="boking-wrp dp_sdw">
             <div class="row">
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
-                    {!! \App\Helpers\CommonHelper::displayPageTitle('Create Return GRN') !!}
+                    {!! \App\Helpers\CommonHelper::displayPageTitle('Create Return Goods Receipt Note') !!}
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 text-right">
                     <a href="{{ route('return-good-receipt-notes.index') }}" class="btn btn-success btn-xs">+ View List</a>

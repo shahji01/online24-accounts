@@ -30,6 +30,7 @@ use App\Http\Controllers\{
     SizeController,
     ProductController,
     PurchaseOrderController,
+    MaterialRequestController,
     GoodReceiptNoteController,
     PaymentTypeController,
     SupplierController,
@@ -47,7 +48,10 @@ use App\Http\Controllers\{
     SaleReceiptController,
     TaxAccountsController,
     PurchaseInvoiceController,
-    SaleInvoiceController
+    SaleInvoiceController,
+    BOMController,
+    GatePassController
+
 };
 
 //use GPBMetadata\Google\Api\Auth;
@@ -300,6 +304,82 @@ Route::middleware(['auth'])->group(function () {
 
 
 
+    Route::controller(MaterialRequestController::class)->group(function () {
+        Route::prefix('material-requests')->group(function () {
+            Route::get('/', 'index')->name('material-requests.index');
+            Route::get('/create', 'create')->name('material-requests.create');
+            Route::post('/store', 'store')->name('material-requests.store');
+            Route::post('/status/{id}', 'status')->name('material-requests.status');
+            Route::get('/{id}/edit', 'edit')->name('material-requests.edit');
+            Route::post('/update/{id}', 'update')->name('material-requests.update');
+            Route::get('/show', 'show')->name('payments.show');
+            Route::post('/destroy/{id}', 'destroy')->name('material-requests.destroy');
+        });
+    });
+
+
+    Route::post('/material-requests/approveMaterialRequestVoucher', [MaterialRequestController::class, 'approveMaterialRequestVoucher']);
+    Route::post('/material-requests/materialRequestVoucherRejectAndRepost', [MaterialRequestController::class, 'materialRequestVoucherRejectAndRepost']);
+    Route::post('/material-requests/materialRequestVoucherActiveAndInactive', [MaterialRequestController::class, 'materialRequestVoucherActiveAndInactive']);
+
+
+    Route::controller(StoreChallanController::class)->group(function () {
+        Route::prefix('store-challans')->group(function () {
+            Route::get('/', 'index')->name('store-challans.index');
+            Route::get('/create', 'create')->name('store-challans.create');
+            Route::post('/store', 'store')->name('store-challans.store');
+            Route::post('/status/{id}', 'status')->name('store-challans.status');
+            Route::get('/{id}/edit', 'edit')->name('store-challans.edit');
+            Route::post('/update/{goodReceiptNote}', 'update')->name('store-challans.update');
+            Route::post('/destroy/{id}', 'destroy')->name('store-challans.destroy');
+            Route::get('/getMaterialRequestsByDepartmentId', 'getMaterialRequestsByDepartmentId')->name('getMaterialRequestsByDepartmentId');
+            Route::get('/getMaterialRequestsForEdit', 'getMaterialRequestsForEdit')->name('getMaterialRequestsForEdit');
+            Route::get('/show', 'show')->name('store-challans.show');
+        });
+    });
+
+
+    Route::post('/store-challans/approveStoreChallanVoucher', [StoreChallanController::class, 'approveStoreChallanVoucher']);
+    Route::post('/store-challans/storeChallanVoucherRejectAndRepost', [StoreChallanController::class, 'storeChallanVoucherRejectAndRepost']);
+    Route::post('/store-challans/storeChallanVoucherActiveAndInactive', [StoreChallanController::class, 'storeChallanVoucherActiveAndInactive']);
+
+    Route::controller(GatePassController::class)->group(function () {
+        Route::prefix('gate-pass')->group(function () {
+            Route::get('/', 'index')->name('gate-pass.index');
+            Route::get('/create', 'create')->name('gate-pass.create');
+            Route::post('/store', 'store')->name('gate-pass.store');
+            Route::post('/status/{id}', 'status')->name('gate-pass.status');
+            Route::get('/{id}/edit', 'edit')->name('gate-pass.edit');
+            Route::post('/update/{id}', 'update')->name('gate-pass.update');
+            Route::get('/show', 'show')->name('payments.show');
+            Route::post('/destroy/{id}', 'destroy')->name('gate-pass.destroy');
+            Route::get('/get-last-purchase-price/{productId}', 'getLastPurchasePrice');
+
+        });
+    });
+
+     Route::controller(BOMController::class)->group(function () {
+        Route::prefix('bom')->group(function () {
+            Route::get('/', 'index')->name('bom.index');
+            Route::get('/create', 'create')->name('bom.create');
+            Route::post('/store', 'store')->name('bom.store');
+            Route::post('/status/{id}', 'status')->name('bom.status');
+            Route::get('/{id}/edit', 'edit')->name('bom.edit');
+            Route::post('/update/{id}', 'update')->name('bom.update');
+            Route::get('/show', 'show')->name('payments.show');
+            Route::post('/destroy/{id}', 'destroy')->name('bom.destroy');
+            Route::get('/get-last-purchase-price/{productId}', 'getLastPurchasePrice');
+
+        });
+    });
+
+
+    Route::post('/bom/approvePurchaseOrderVoucher', [BOMController::class, 'approvePurchaseOrderVoucher']);
+    Route::post('/bom/purchaseOrderVoucherRejectAndRepost', [BOMController::class, 'purchaseOrderVoucherRejectAndRepost']);
+    Route::post('/bom/purchaseOrderVoucherActiveAndInactive', [BOMController::class, 'purchaseOrderVoucherActiveAndInactive']);
+
+
+
     Route::controller(TransferNoteController::class)->group(function () {
         Route::prefix('transfer-notes')->group(function () {
             Route::get('/', 'index')->name('transfer-notes.index');
@@ -365,7 +445,7 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/destroy/{id}', 'destroy')->name('direct-sale-invoices.destroy');
             Route::get('/show', 'show')->name('direct-sale-invoices.show');
             Route::get('/getPurchaseOrdersBySupplierId', 'getPurchaseOrdersBySupplierId')->name('getPurchaseOrdersBySupplierId');
-            Route::get('/product-wise-average-rate', 'productWiseAverageRate')->name('direct-sale-invoices.product-wise-average-rate');
+            Route::get('/product-wise-average-rate-and-current-balance', 'productWiseAverageRateAndCurrentBalance')->name('direct-sale-invoices.product-wise-average-rate-and-current-balance');
 
         });
     });
@@ -636,6 +716,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('cash-flow-statement', [CashFlowStatementController::class, 'index'])->name('reports.cash-flow-statement');
     Route::get('sales-report', [SalesReportController::class, 'index'])->name('reports.viewSalesReport');
+
+    include 'module/production.php';
 });
 
 
@@ -644,4 +726,4 @@ Route::middleware(['auth'])->group(function () {
 
 
 include 'module/users.php';
-include 'module/store.php';
+

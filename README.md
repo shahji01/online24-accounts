@@ -1,2 +1,2 @@
-# bidec-accounts
-Bidec Account Software
+# online23-accounts
+Online24 Account Software

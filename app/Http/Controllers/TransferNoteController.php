@@ -87,8 +87,9 @@ class TransferNoteController extends Controller
         // Apply status filter if provided
         $products = array_filter($products, fn($product) => $product['status'] == 1);
         $companyLocations = DB::table('company_locations')->where('company_id', Session::get('company_id'))->get();
-
-        return view($this->page . 'create', compact('products', 'companyLocations'));
+        $departments = DB::table('departments')->where('status', 1)->get();
+       
+        return view($this->page . 'create', compact('products', 'companyLocations','departments'));
     }
 
     public function store(Request $request)
@@ -128,15 +129,15 @@ class TransferNoteController extends Controller
             // Insert data into TransferNoteData
             foreach ($request->tnDataArray as $key => $tnData) {
                 $index = $key + 1; // Assuming data starts from index 1
-
                 $transferNoteData = new TransferNoteData();
-
                 $transferNoteData->transfer_note_id = $transferNote->id;
                 $transferNoteData->to_company_id = Session::get('company_id');
-                $transferNoteData->to_company_location_id = $request->input('locationId_' . $index);
+                $transferNoteData->to_company_location_id = Session::get('company_location_id');
                 $transferNoteData->product_variant_id = $request->input('productId_' . $index);
                 $transferNoteData->send_qty = $request->input('qty_' . $index);
                 $transferNoteData->remarks = $request->input('remarks_' . $index);
+                $transferNoteData->from_department = $request->input('from_department_' . $index);
+                $transferNoteData->to_department = $request->input('to_department_' . $index);
                 $transferNoteData->receive_qty = 0;
                 $transferNoteData->save();
             }

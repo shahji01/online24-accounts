@@ -124,49 +124,104 @@ class GoodReceiptNoteController extends Controller
 
 
 
+    // public function store(Request $request)
+    // {
+    //     echo "<pre>";
+    //     print_r($request->all());
+    //     echo "</pre>";
+    //     // // Begin transaction
+    //     // DB::beginTransaction();
+
+    //     // try {
+    //     //     // Insert data into PurchaseOrder
+    //     //     $goodReceiptNote = new GoodReceiptNote();
+    //     //     $goodReceiptNote->supplier_id = $request->input('supplier_id');
+    //     //     $goodReceiptNote->grn_no = GoodReceiptNote::VoucherNo();
+    //     //     $goodReceiptNote->grn_date = $request->grn_date;
+    //     //     $goodReceiptNote->description = $request->description;
+    //     //     $goodReceiptNote->save();
+
+    //     //     // Insert data into PurchaseOrderData
+    //     //     foreach ($request->poRowsArray as $poraData) {
+
+    //     //         $goodReceiptNoteData = new GoodReceiptNoteData();
+    //     //         $goodReceiptNoteData->good_receipt_note_id = $goodReceiptNote->id;
+    //     //         $goodReceiptNoteData->po_id = $request->input('purchase_order_id_' . $poraData);
+    //     //         $goodReceiptNoteData->po_data_id = $request->input('po_data_id_' . $poraData);
+    //     //         $goodReceiptNoteData->quotation_no = $request->input('quotation_no_' . $poraData);
+    //     //         $goodReceiptNoteData->expiry_date = $request->input('expiry_date_' . $poraData);
+    //     //         $goodReceiptNoteData->receive_qty = $request->input('receive_qty_' . $poraData);
+    //     //         $goodReceiptNoteData->save();
+    //     //     }
+
+    //     //     //Commit transaction
+    //     //     DB::commit();
+
+    //     //     return redirect()
+    //     //         ->route($this->page . 'index')
+    //     //         ->with('success', 'Good Receipt Note Created Successfully');
+    //     // } catch (Exception $e) {
+    //     //     // Rollback transaction
+    //     //     DB::rollBack();
+
+    //     //     return redirect()
+    //     //         ->back()
+    //     //         ->withInput()
+    //     //         ->withErrors(['error' => 'An unexpected error occurred. Please try again.']);
+    //     // }
+    // }
+
     public function store(Request $request)
     {
-        // Begin transaction
         DB::beginTransaction();
 
         try {
-            // Insert data into PurchaseOrder
+            // 1️⃣ Create main GRN entry
             $goodReceiptNote = new GoodReceiptNote();
-            $goodReceiptNote->supplier_id = $request->input('supplier_id');
+            $goodReceiptNote->supplier_id = $request->supplier_id;
             $goodReceiptNote->grn_no = GoodReceiptNote::VoucherNo();
             $goodReceiptNote->grn_date = $request->grn_date;
             $goodReceiptNote->description = $request->description;
             $goodReceiptNote->save();
 
-            // Insert data into PurchaseOrderData
-            foreach ($request->poRowsArray as $poraData) {
+            // 2️⃣ Loop through PO data
+            if (isset($request->po_data) && is_array($request->po_data)) {
+                foreach ($request->po_data as $poRow) {
+                    // 3️⃣ Loop through batches for this PO line
+                    if (isset($poRow['batches']) && is_array($poRow['batches'])) {
+                        foreach ($poRow['batches'] as $batch) {
 
-                $goodReceiptNoteData = new GoodReceiptNoteData();
-                $goodReceiptNoteData->good_receipt_note_id = $goodReceiptNote->id;
-                $goodReceiptNoteData->po_id = $request->input('purchase_order_id_' . $poraData);
-                $goodReceiptNoteData->po_data_id = $request->input('po_data_id_' . $poraData);
-                $goodReceiptNoteData->quotation_no = $request->input('quotation_no_' . $poraData);
-                $goodReceiptNoteData->expiry_date = $request->input('expiry_date_' . $poraData);
-                $goodReceiptNoteData->receive_qty = $request->input('receive_qty_' . $poraData);
-                $goodReceiptNoteData->save();
+                            $goodReceiptNoteData = new GoodReceiptNoteData();
+                            $goodReceiptNoteData->good_receipt_note_id = $goodReceiptNote->id;
+                            $goodReceiptNoteData->po_id = $poRow['purchase_order_id'];
+                            $goodReceiptNoteData->po_data_id = $poRow['po_data_id'];
+                            $goodReceiptNoteData->quotation_no = $poRow['quotation_no'];
+                            $goodReceiptNoteData->expiry_date = $poRow['expiry_date'];
+                            $goodReceiptNoteData->receive_qty = $batch['receive_qty'] ?? 0;
+                            $goodReceiptNoteData->batch_no = $batch['batch_no'] ?? null;
+                            $goodReceiptNoteData->save();
+                        }
+                    }
+                }
             }
 
-            //Commit transaction
+            // 4️⃣ Commit transaction
             DB::commit();
 
             return redirect()
-                ->route($this->page . 'index')
-                ->with('success', 'Good Receipt Note Created Successfully');
-        } catch (Exception $e) {
-            // Rollback transaction
+                ->route('good-receipt-notes.index')
+                ->with('success', 'Good Receipt Note Created Successfully.');
+
+        } catch (\Exception $e) {
             DB::rollBack();
 
             return redirect()
                 ->back()
                 ->withInput()
-                ->withErrors(['error' => 'An unexpected error occurred. Please try again.']);
+                ->withErrors(['error' => 'An unexpected error occurred: ' . $e->getMessage()]);
         }
     }
+
     public function edit($id)
     {
         // Fetch the company ID and location ID from the session

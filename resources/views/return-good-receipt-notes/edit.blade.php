@@ -5,7 +5,7 @@
         <div class="boking-wrp dp_sdw">
             <div class="row">
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
-                    {!! \App\Helpers\CommonHelper::displayPageTitle('Edit Return GRN') !!}
+                    {!! \App\Helpers\CommonHelper::displayPageTitle('Edit Return Goods Receipt Note') !!}
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12 text-right">
                     <a href="{{ route('return-good-receipt-notes.index') }}" class="btn btn-success btn-xs">+ View List</a>
@@ -42,7 +42,7 @@
                                 <tr>
                                     <td>
                                         <input type="checkbox" 
-                                               name="include_product[{{ $item->po_data_id }}]" 
+                                               name="include_product[{{ $item->grn_data_id }}]" 
                                                value="1" 
                                                {{ $item->is_included ? 'checked' : '' }}
                                                onchange="toggleRowInputs(this)">
@@ -52,6 +52,7 @@
                                         <input type="hidden" class="row-input" name="product_ids[{{ $item->po_data_id }}]" value="{{ $item->product_id }}">
                                         <input type="hidden" class="row-input" name="po_ids[{{ $item->po_data_id }}]" value="{{ $item->po_id }}">
                                         <input type="hidden" class="row-input" name="po_data_ids[{{ $item->po_data_id }}]" value="{{ $item->po_data_id }}">
+                                        <input type="hidden" class="row-input" name="grn_data_ids[{{ $item->grn_data_id }}]" value="{{ $item->grn_data_id }}">
                                     </td>
                                     <td>{{ $item->size_name }}</td>
                                     <td>{{ $item->receive_qty }}</td>

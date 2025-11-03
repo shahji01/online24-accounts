@@ -41,7 +41,8 @@
                                                 <table class="table table-bordered sf-table-list" id="transferNoteTable">
                                                     <thead>
                                                         <tr>
-                                                            <th class="text-center">Company Locations</th>
+                                                            <th class="text-center">From Department</th>
+                                                            <th class="text-center">To Department</th>
                                                             <th class="text-center">Product</th>
                                                             <th class="text-center">Qty.</th>
                                                             <th class="text-center">Remarks</th>
@@ -51,15 +52,22 @@
                                                     <tbody>
                                                         <tr id="row_1">
                                                             <td>
-                                                                <select name="locationId_1" id="locationId_1" class="form-control requiredField">
-                                                                    <option value="">Select Location</option>
-                                                                    @foreach($companyLocations as $clRow)
+                                                                <select name="from_department_1" id="from_department_1" class="form-control requiredField">
+                                                                    <option value="">Select Department</option>
+                                                                    @foreach($departments as $clRow)
                                                                         <option 
                                                                             value="{{$clRow->id}}"
-                                                                            @if($clRow->id == $companyLocationId) 
-                                                                                disabled
-                                                                            @endif
-                                                                        >{{$clRow->name}}</option>
+                                                                        >{{$clRow->department_name}}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                            </td>
+                                                             <td>
+                                                                <select name="to_department_1" id="to_department_1" class="form-control requiredField">
+                                                                    <option value="">Select Department</option>
+                                                                    @foreach($departments as $clRow)
+                                                                        <option 
+                                                                            value="{{$clRow->id}}"
+                                                                        >{{$clRow->department_name}}</option>
                                                                     @endforeach
                                                                 </select>
                                                             </td>
@@ -121,14 +129,20 @@
             var newRow = `
                 <tr id="row_${rowCounter}">
                     <td>
-                        <select name="locationId_${rowCounter}" id="locationId_${rowCounter}" class="form-control requiredField">
-                            <option value="">Select Location</option>
-                            @foreach($companyLocations as $clRow)
+                        <select name="from_department_${rowCounter}" id="from_department_${rowCounter}" class="form-control requiredField">
+                            <option value="">Select Department</option>
+                            @foreach($departments as $clRow)
                                 <option value="{{$clRow->id}}"
-                                @if($clRow->id == $companyLocationId) 
-                                    disabled
-                                @endif
-                                >{{$clRow->name}}</option>
+                                >{{$clRow->department_name}}</option>
+                            @endforeach
+                        </select>
+                    </td>
+                     <td>
+                        <select name="to_department_${rowCounter}" id="to_department_${rowCounter}" class="form-control requiredField">
+                            <option value="">Select Department</option>
+                            @foreach($departments as $clRow)
+                                <option value="{{$clRow->id}}"
+                                >{{$clRow->department_name}}</option>
                             @endforeach
                         </select>
                     </td>
